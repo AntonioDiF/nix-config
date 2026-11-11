@@ -11,12 +11,17 @@
     ...
   }: {
     nixosConfigurations = {
-      zeus =
-        nixpkgs.lib.nixosSystem {
-	  modules = [
-	    ./hosts/zeus
-	  ];
-	};
+      zeus = let
+          username = "adf";
+          specialArgs = {inherit username;};
+	in
+          nixpkgs.lib.nixosSystem {
+	     inherit specialArgs;
+
+	    modules = [
+	      ./hosts/zeus
+	    ];
+	  };
     };
   };
 }
