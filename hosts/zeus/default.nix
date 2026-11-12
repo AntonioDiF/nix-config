@@ -9,6 +9,7 @@
     [
       ../../modules/system.nix
       ../../modules/nvidia.nix
+      ../../modules/no-sleep.nix
 
       # Include the results of the hardware scan.
       ./hardware-configuration.nix
@@ -39,13 +40,6 @@
   # Enable the KDE Plasma Desktop Environment.
   services.displayManager.sddm.enable = true;
   services.desktopManager.plasma6.enable = true;
-
-  systemd.sleep.settings.Sleep = {
-    AllowHibernation = "no";
-    AllowHybridSleep = "no";
-    AllowSuspend = "no";
-    AllowSuspendThenHibernate = "no";
-  };
 
   # Configure keymap in X11
   services.xserver.xkb = {
