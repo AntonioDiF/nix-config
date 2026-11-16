@@ -10,6 +10,7 @@
       ../../modules/system.nix
       ../../modules/nvidia.nix
       ../../modules/no-sleep.nix
+      ../../modules/hermes.nix
 
       # Include the results of the hardware scan.
       ./hardware-configuration.nix
