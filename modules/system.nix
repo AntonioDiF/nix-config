@@ -114,6 +114,12 @@
     # lm_sensors # for `sensors` command
   ];
 
+  # Enable software RAID
+  boot.swraid.enable = true;
+  boot.swraid.mdadmConf = ''
+    MAILADDR=nobody@nowhere
+  '';
+
   # Set the default editor to nvim
   programs.neovim = {
    enable = true;
