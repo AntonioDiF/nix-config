@@ -9,7 +9,7 @@
     ];
 
   boot.initrd.availableKernelModules = [ "xhci_pci" "ahci" "usbhid" "uas" "sd_mod" ];
-  boot.initrd.kernelModules = [ ];
+  boot.initrd.kernelModules = [ "dm-snapshot" ];
   boot.kernelModules = [ "kvm-amd" ];
   boot.extraModulePackages = [ ];
 
@@ -24,8 +24,8 @@
       options = [ "fmask=0077" "dmask=0077" ];
     };
 
-  fileSystems."/home/adf/data" =
-    { device = "/dev/disk/by-uuid/d475275d-fd10-44b7-b6a6-2a06bad2bb52";
+  fileSystems."/data" =
+    { device = "/dev/mapper/vg0-data";
       fsType = "ext4";
     };
 
