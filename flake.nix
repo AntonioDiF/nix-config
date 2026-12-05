@@ -37,6 +37,7 @@
               {
                 home-manager.useGlobalPkgs = true;
                 home-manager.useUserPackages = true;
+		home-manager.backupFileExtension = "backup-${toString inputs.self.lastModifiedDate }";
 
                 home-manager.extraSpecialArgs = inputs // specialArgs;
                 home-manager.users.${username} = import ./users/${username}/home.nix;
