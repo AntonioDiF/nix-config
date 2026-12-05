@@ -9,11 +9,13 @@
         base_url = "http://192.168.0.19:51513/v1";
 	provider = "custom";
 	key_env = "LIGHTNINJA_API_KEY";
+	api_key = "";
       };
       providers = {
         lightninja = {
           base_url = "http://192.168.0.19:51513/v1";
 	  key_env = "LIGHTNINJA_API_KEY";
+	  api_key = "";
           transport = "chat_completions";
 	};
       };
