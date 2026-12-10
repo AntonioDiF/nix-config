@@ -3,6 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixos-hardware.url = "github:nixos/nixos-hardware/master";
 
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
@@ -15,6 +16,7 @@
   outputs = inputs @ {
     self,
     nixpkgs,
+    nixos-hardware,
     hermes-agent,
     home-manager,
     ...
@@ -44,6 +46,31 @@
               }
 	    ];
 	  };
+      mercury = let
+          username = "adf";
+          specialArgs = {inherit username;};
+	in
+          nixpkgs.lib.nixosSystem {
+	    inherit specialArgs;
+	    system = "x86_64-linux";
+
+	    modules = [
+	      ./hosts/mercury
+	      ./users/${username}/nixos.nix
+              nixos-hardware.nixosModules.framework-intel-core-ultra-series3
+
+              home-manager.nixosModules.home-manager
+              {
+                home-manager.useGlobalPkgs = true;
+                home-manager.useUserPackages = true;
+		home-manager.backupFileExtension = "backup-${toString inputs.self.lastModifiedDate }";
+
+                home-manager.extraSpecialArgs = inputs // specialArgs;
+                home-manager.users.${username} = import ./users/${username}/home.nix;
+              }
+	    ];
+	  };
     };
   };
 }
+
