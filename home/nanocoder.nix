@@ -1,5 +1,14 @@
 { config, pkgs, lib, ... }:
 {
+  programs.bash.enable = true;
+  programs.bash.initExtra = ''
+    if [ -f /var/lib/nanocoder/env ]; then
+      set -a
+      source /var/lib/nanocoder/env
+      set +a
+    fi
+  '';
+
   home.packages = [ pkgs.nanocoder ];
 
   xdg.configFile."nanocoder/agents.config.json".text = builtins.toJSON {
