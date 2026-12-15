@@ -30,7 +30,7 @@
       providers = [
         {
           name = "lightninja";
-          baseUrl = "http://lightninja.tplinkdns.com/v1";
+          baseUrl = "http://lightninja.tplinkdns.com:51513/v1";
           apiKey = "\${LIGHTNINJA_API_KEY}";
           models = [ "adf-main" "adf-mini" ];
           contextWindow = 400000;
