@@ -1,0 +1,36 @@
+{ config, pkgs, lib, ... }:
+{
+  home.packages = [ pkgs.nanocoder ];
+
+  xdg.configFile."nanocoder/agents.config.json".text = builtins.toJSON {
+    "$schema" = "https://raw.githubusercontent.com/Nano-Collective/nanocoder/main/schemas/agents.config.schema.json";
+
+    nanocoder = {
+      defaultMode = "normal";
+      defaultProfile = "deep";
+
+      profiles = {
+        fast  = { provider = "lightninja"; model = "adf-mini"; mode = "auto-accept"; };
+        deep  = { provider = "lightninja"; model = "adf-main"; mode = "normal"; };
+        review = {
+          provider = "lightninja"; model = "adf-main"; mode = "plan";
+          disabledTools = [ "write_file" "string_replace" "diff_edit" "execute_bash" ];
+        };
+      };
+
+      providers = [
+        {
+          name = "lightninja";
+          baseUrl = "http://lightninja.tplinkdns.com/v1";
+          apiKey = "\${LIGHTNINJA_API_KEY}";
+          models = [ "adf-main" "adf-mini" ];
+          contextWindow = 400000;
+	  contextWindows = {
+	    adf-main = 1000000;
+	  };
+        }
+      ];
+    };
+  };
+}
+

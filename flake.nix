@@ -11,6 +11,10 @@
     };
 
     hermes-agent.url = "github:NousResearch/hermes-agent";
+    nanocoder = {
+      url = "github:Nano-Collective/nanocoder";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = inputs @ {
@@ -55,6 +59,13 @@
 	    system = "x86_64-linux";
 
 	    modules = [
+	          {
+                    nixpkgs.overlays = [
+                      (final: prev: {
+                        nanocoder = inputs.nanocoder.packages.${prev.stdenv.hostPlatform.system}.default;
+                      })
+                    ];
+                  }
 	      ./hosts/mercury
 	      ./users/${username}/nixos.nix
               nixos-hardware.nixosModules.framework-intel-core-ultra-series3
