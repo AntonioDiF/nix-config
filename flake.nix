@@ -25,6 +25,11 @@
       url = "gitlab:rycee/nur-expressions";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = inputs @ {
@@ -33,6 +38,7 @@
     nixos-hardware,
     hermes-agent,
     home-manager,
+    sops-nix,
     ...
   }: {
     nixosConfigurations = {
@@ -79,6 +85,7 @@
 	      ./hosts/mercury
 	      ./users/${username}/nixos.nix
               nixos-hardware.nixosModules.framework-intel-core-ultra-series3
+              sops-nix.nixosModules.sops
 
               home-manager.nixosModules.home-manager
               {

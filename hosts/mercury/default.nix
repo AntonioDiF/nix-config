@@ -8,6 +8,7 @@
   imports =
     [
       ../../modules/system.nix
+      ./secrets.nix
 
       # Include the results of the hardware scan.
       ./hardware-configuration.nix

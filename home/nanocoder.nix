@@ -2,9 +2,9 @@
 {
   programs.bash.enable = true;
   programs.bash.initExtra = ''
-    if [ -f /var/lib/nanocoder/env ]; then
+    if [ -f /run/secrets/nanocoder-env ]; then
       set -a
-      source /var/lib/nanocoder/env
+      source /run/secrets/nanocoder-env
       set +a
     fi
   '';
