@@ -25,8 +25,15 @@ in {
 
       arkenfox = {
         enable = true;
-        # Use the full upstream user.js defaults; no per-section overrides.
+        # Use the full upstream user.js defaults, with the overrides below.
         enableAllSections = true;
+
+        # Arkenfox leaves history and downloads intact on shutdown by default.
+        # Clear them along with the rest of the sanitize-on-shutdown items.
+        "2800"."2812" = {
+          "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads".value = true;
+          "privacy.clearOnShutdown_v2.downloads".value = true;
+        };
       };
 
       extensions.packages = with addons; [
