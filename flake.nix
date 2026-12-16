@@ -15,6 +15,16 @@
       url = "github:Nano-Collective/nanocoder";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    arkenfox-nixos = {
+      url = "github:dwarfmaster/arkenfox-nixos";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    firefox-addons = {
+      url = "gitlab:rycee/nur-expressions";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = inputs @ {

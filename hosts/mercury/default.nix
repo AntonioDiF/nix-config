@@ -45,9 +45,6 @@
     variant = "";
   };
 
-  # Install firefox.
-  programs.firefox.enable = true;
-
   # Install Steam.
   programs.steam.enable = true;
 
