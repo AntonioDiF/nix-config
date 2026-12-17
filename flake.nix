@@ -51,6 +51,13 @@
 	    system = "x86_64-linux";
 
 	    modules = [
+	          {
+                    nixpkgs.overlays = [
+                      (final: prev: {
+                        nanocoder = inputs.nanocoder.packages.${prev.stdenv.hostPlatform.system}.default;
+                      })
+                    ];
+                  }
 	      hermes-agent.nixosModules.default
 	      ./hosts/zeus
 	      ./users/${username}/nixos.nix
