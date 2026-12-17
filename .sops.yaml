@@ -1,6 +1,7 @@
 keys:
   - &user_adf age1d6skjguz3t75el46jq695x27tsw8skeayd89gyr8yjqxww50zguqg6vz6e
   - &host_mercury age1fpxm4hf6wj6rnm3kngwdxle28l2u46yrg8pvdjmdrcsnlz737euqlrdh9p
+  - &host_zeus age1l07ukr2250vumnq69j9sj98g7kqw2puuqyg8e6x883anpzdt8avsy99sc9
 
 creation_rules:
   - path_regex: secrets/mercury\..*$
@@ -8,3 +9,8 @@ creation_rules:
       - age:
           - *user_adf
           - *host_mercury
+  - path_regex: secrets/zeus\..*$
+    key_groups:
+      - age:
+          - *user_adf
+          - *host_zeus

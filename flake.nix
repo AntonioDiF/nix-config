@@ -61,6 +61,7 @@
 	      hermes-agent.nixosModules.default
 	      ./hosts/zeus
 	      ./users/${username}/nixos.nix
+              sops-nix.nixosModules.sops
 
               home-manager.nixosModules.home-manager
               {

@@ -21,15 +21,36 @@
       };
       platforms = {
         telegram = {
+	  allow_from = [ "761170204" "1612588034" ];
+	  home_channel = {
+	    platform = "telegram";
+	    chat_id = "761170204";
+	    name = "Home";
+	  };
 	  extra = {
 	    status_indicator = true;
 	    status_online = "🟢 Online";
 	    status_offline = "🔴 Offline";
 	  };
 	};
+        matrix = {
+	  allowed_users = [ "@lightninja1607:matrix.org" "@myrosandrade:matrix.org" ];
+	  e2ee_mode = "required";
+	  home_channel = {
+	    platform = "matrix";
+	    chat_id = "!nRIRLitU5lrGD0vnXaCetuH1l_uMI7orITZyHuoelag:matrix.org";
+	    name = "Home";
+	  };
+	};
       };
     };
-    environmentFiles = [ "/var/lib/hermes/env" ];
+    # Non-secret setting that Hermes' env bridge overwrites when absent from
+    # the environment, so it must be provided as an env var rather than via
+    # settings.platforms.matrix.homeserver.
+    environment = {
+      MATRIX_HOMESERVER = "https://matrix.org";
+    };
+    environmentFiles = [ config.sops.secrets.hermes-env.path ];
     extraDependencyGroups = [ "matrix" ];
     addToSystemPackages = true;
   };
