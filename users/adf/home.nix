@@ -3,6 +3,7 @@
     ../../home/core.nix
     ../../home/firefox.nix
     ../../home/nanocoder.nix
+    ../../home/neovim.nix
   ];
 
   programs.git.settings.user = {
