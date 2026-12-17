@@ -1,10 +1,17 @@
-{ nixvim, nixpkgs, ... }: {
+{ nixvim, nixpkgs, pkgs, ... }: {
   imports = [
     nixvim.homeModules.nixvim
   ];
 
   programs.nixvim = {
     enable = true;
+
+    # Runtime tools that plugins shell out to:
+    extraPackages = with pkgs; [
+      ripgrep
+      fd
+      lazygit
+    ];
 
     # We pin nixvim's nixpkgs via `follows`; state it explicitly to silence
     # nixvim's warning about the follows override.

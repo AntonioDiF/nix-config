@@ -110,6 +110,7 @@
     wget
     curl
     git
+    ripgrep
     # sysstat
     # lm_sensors # for `sensors` command
   ];
