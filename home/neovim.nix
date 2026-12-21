@@ -33,6 +33,14 @@
       updatetime = 250;
     };
 
+    colorschemes.catppuccin = {
+      enable = true;
+      settings = {
+        term_colors = true;
+        dim_inactive.enabled = true;
+      };
+    };
+
     keymaps = [
       {
         mode = "n";
