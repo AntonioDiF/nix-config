@@ -66,6 +66,12 @@
         action = "<cmd>Telescope help_tags<cr>";
         options.desc = "Help tags";
       }
+      {
+        mode = [ "n" "v" ];
+        key = ";";
+        action = ":";
+        options.desc = "Enter command-line mode";
+      }
     ];
 
     plugins = {
