@@ -1,4 +1,4 @@
-{ nixvim, nixpkgs, pkgs, ... }: {
+{ config, nixvim, nixpkgs, pkgs, ... }: {
   imports = [
     nixvim.homeModules.nixvim
   ];
@@ -32,6 +32,8 @@
       termguicolors = true;
       signcolumn = "yes";
       updatetime = 250;
+      # Keep treesitter folds open on buffer load.
+      foldlevel = 99;
     };
 
     colorschemes.catppuccin = {
@@ -73,6 +75,12 @@
         action = ":";
         options.desc = "Enter command-line mode";
       }
+      {
+        mode = "n";
+        key = "<leader>tc";
+        action = "<cmd>TSContextToggle<cr>";
+        options.desc = "Toggle treesitter context (sticky header)";
+      }
     ];
 
     plugins = {
@@ -80,7 +88,33 @@
 
       treesitter = {
         enable = true;
-        settings.highlight.enable = true;
+        highlight.enable = true;
+        indent.enable = true;
+        folding.enable = true;
+
+        grammarPackages = with config.programs.nixvim.plugins.treesitter.package.builtGrammars; [
+          bash
+          c
+          go
+          json
+          lua
+          markdown
+          nix
+          python
+          rust
+          toml
+          vim
+          vimdoc
+          yaml
+        ];
+      };
+
+      treesitter-context = {
+        enable = true;
+        settings = {
+          max_lines = 3;
+          multiline_threshold = 1;
+        };
       };
 
       lualine.enable = true;
