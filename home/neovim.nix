@@ -21,6 +21,7 @@
     vimAlias = true;
 
     globals.mapleader = " ";
+    globals.maplocalleader = " ";
 
     opts = {
       number = true;
@@ -85,6 +86,10 @@
       lualine.enable = true;
       web-devicons.enable = true;
       lz-n.enable = true;
+
+      # Provides the default `lsp/<name>.lua` configs that `lsp.servers.*`
+      # enables via `vim.lsp.enable()`. Without this, no server attaches.
+      lspconfig.enable = true;
     };
 
     lsp = {
@@ -92,6 +97,75 @@
         nil_ls.enable = true;
         lua_ls.enable = true;
       };
+
+      # Buffer-local keymaps, set on LspAttach.
+      keymaps = [
+        {
+          key = "gd";
+          lspBufAction = "definition";
+          options.desc = "Go to definition";
+        }
+        {
+          key = "gD";
+          lspBufAction = "declaration";
+          options.desc = "Go to declaration";
+        }
+        {
+          key = "gr";
+          lspBufAction = "references";
+          options.desc = "Go to references";
+        }
+        {
+          key = "gi";
+          lspBufAction = "implementation";
+          options.desc = "Go to implementation";
+        }
+        {
+          key = "gt";
+          lspBufAction = "type_definition";
+          options.desc = "Go to type definition";
+        }
+        {
+          key = "K";
+          lspBufAction = "hover";
+          options.desc = "Hover documentation";
+        }
+        {
+          key = "<leader>rn";
+          lspBufAction = "rename";
+          options.desc = "Rename symbol";
+        }
+        {
+          key = "<leader>ca";
+          lspBufAction = "code_action";
+          options.desc = "Code action";
+        }
+        {
+          key = "<leader>k";
+          action = "<cmd>lua vim.diagnostic.jump({ count = -1, float = true })<cr>";
+          options.desc = "Previous diagnostic";
+        }
+        {
+          key = "<leader>j";
+          action = "<cmd>lua vim.diagnostic.jump({ count = 1, float = true })<cr>";
+          options.desc = "Next diagnostic";
+        }
+        {
+          key = "<leader>ls";
+          action = "<cmd>LspStart<cr>";
+          options.desc = "Start LSP";
+        }
+        {
+          key = "<leader>lx";
+          action = "<cmd>LspStop<cr>";
+          options.desc = "Stop LSP";
+        }
+        {
+          key = "<leader>lr";
+          action = "<cmd>LspRestart<cr>";
+          options.desc = "Restart LSP";
+        }
+      ];
     };
   };
 }
