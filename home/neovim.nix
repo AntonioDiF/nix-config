@@ -81,10 +81,54 @@
         action = "<cmd>TSContextToggle<cr>";
         options.desc = "Toggle treesitter context (sticky header)";
       }
+      {
+        mode = "n";
+        key = "<leader>e";
+        action = "<cmd>Neotree toggle<cr>";
+        options.desc = "Toggle file explorer";
+      }
+      {
+        mode = "n";
+        key = "<leader>ef";
+        action = "<cmd>Neotree reveal<cr>";
+        options.desc = "Reveal current file in explorer";
+      }
+      {
+        mode = "n";
+        key = "<leader>eb";
+        action = "<cmd>Neotree buffers<cr>";
+        options.desc = "Show buffers in explorer";
+      }
+      {
+        mode = "n";
+        key = "<leader>eg";
+        action = "<cmd>Neotree git_status<cr>";
+        options.desc = "Show git status in explorer";
+      }
     ];
 
     plugins = {
       telescope.enable = true;
+
+      neo-tree = {
+        enable = true;
+        settings = {
+          close_if_last_window = true;
+          enable_git_status = true;
+          filesystem = {
+            hijack_netrw_behavior = "open_default";
+            follow_current_file = {
+              enabled = true;
+              leave_dirs_open = true;
+            };
+            filtered_items = {
+              hide_dotfiles = false;
+              hide_gitignored = true;
+            };
+          };
+          window = { width = 30; };
+        };
+      };
 
       treesitter = {
         enable = true;
