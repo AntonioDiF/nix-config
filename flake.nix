@@ -45,7 +45,21 @@
     home-manager,
     sops-nix,
     ...
-  }: {
+  }: let
+    # Nanocoder's flake does not ship source/subagents/built-in/*.md (the
+    # loader resolves built-ins from source/, not dist/), so copy them in.
+    # Also accept symlinks when loading agents: home-manager xdg.configFile
+    # creates symlinks and the loader's entry.isFile() check skips them.
+    mkNanocoder = system:
+      inputs.nanocoder.packages.${system}.default.overrideAttrs (old: {
+        postInstall = (old.postInstall or "") + ''
+          mkdir -p $out/lib/nanocoder/source/subagents
+          cp -r source/subagents/built-in $out/lib/nanocoder/source/subagents/built-in
+          substituteInPlace $out/lib/nanocoder/dist/subagents/subagent-loader.js \
+            --replace-fail "!entry.isFile() || !entry.name.endsWith('.md')" "!(entry.isFile() || entry.isSymbolicLink()) || !entry.name.endsWith('.md')"
+        '';
+      });
+  in {
     nixosConfigurations = {
       zeus = let
           username = "adf";
@@ -59,7 +73,7 @@
 	          {
                     nixpkgs.overlays = [
                       (final: prev: {
-                        nanocoder = inputs.nanocoder.packages.${prev.stdenv.hostPlatform.system}.default;
+                        nanocoder = mkNanocoder prev.stdenv.hostPlatform.system;
                       })
                     ];
                   }
@@ -91,7 +105,7 @@
 	          {
                     nixpkgs.overlays = [
                       (final: prev: {
-                        nanocoder = inputs.nanocoder.packages.${prev.stdenv.hostPlatform.system}.default;
+                        nanocoder = mkNanocoder prev.stdenv.hostPlatform.system;
                       })
                     ];
                   }
