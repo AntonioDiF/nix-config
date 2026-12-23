@@ -4,6 +4,7 @@
     ../../home/firefox.nix
     ../../home/nanocoder.nix
     ../../home/neovim.nix
+    ../../home/rust.nix
   ];
 
   programs.git.settings.user = {
