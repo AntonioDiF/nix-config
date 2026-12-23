@@ -2,6 +2,7 @@
   imports = [
     ../../home/core.nix
     ../../home/cpp.nix
+    ../../home/chromium.nix
     ../../home/firefox.nix
     ../../home/go.nix
     ../../home/nanocoder.nix

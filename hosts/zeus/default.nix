@@ -8,6 +8,7 @@
   imports =
     [
       ../../modules/system.nix
+      ../../modules/chromium.nix
       ../../modules/nvidia.nix
       ../../modules/no-sleep.nix
       ../../modules/hermes.nix
