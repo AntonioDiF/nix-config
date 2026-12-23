@@ -188,6 +188,7 @@
         nil_ls.enable = true;
         lua_ls.enable = true;
         rust_analyzer.enable = true;
+        gopls.enable = true;
       };
 
       # Buffer-local keymaps, set on LspAttach.
