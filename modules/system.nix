@@ -10,7 +10,7 @@
   users.users.${username} = {
     isNormalUser = true;
     description = username;
-    extraGroups = ["networkmanager" "wheel"];
+    extraGroups = ["networkmanager" "wheel" "dialout"];
   };
   # given the users in this list the right to specify additional substituters via:
   #    1. `nixConfig.substituers` in `flake.nix`
@@ -113,6 +113,8 @@
     ripgrep
     # sysstat
     # lm_sensors # for `sensors` command
+    usbutils # lsusb
+    esptool # flashing Espressif (Xteink X4 Pro) devices
   ];
 
   # Enable software RAID
