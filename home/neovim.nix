@@ -152,9 +152,12 @@
         grammarPackages = with config.programs.nixvim.plugins.treesitter.package.builtGrammars; [
           bash
           c
+          cmake
+          cpp
           go
           json
           lua
+          make
           markdown
           nix
           python
@@ -189,6 +192,8 @@
         lua_ls.enable = true;
         rust_analyzer.enable = true;
         gopls.enable = true;
+        clangd.enable = true;
+        cmake.enable = true;
       };
 
       # Buffer-local keymaps, set on LspAttach.

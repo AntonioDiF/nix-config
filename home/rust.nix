@@ -7,7 +7,6 @@
     rustfmt
     clippy
     rust-analyzer
-    # rustc shells out to `cc` to link; NixOS provides none by default.
-    gcc
+    # rustc shells out to `cc` to link; supplied by home/cpp.nix (gcc).
   ];
 }

@@ -1,6 +1,7 @@
 { ... }: {
   imports = [
     ../../home/core.nix
+    ../../home/cpp.nix
     ../../home/firefox.nix
     ../../home/go.nix
     ../../home/nanocoder.nix
