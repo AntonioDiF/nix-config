@@ -8,8 +8,18 @@ in {
   programs.firefox = {
     enable = true;
 
-    # NixOS's Firefox module set this; Home Manager's does not.
-    policies.DisableAppUpdate = true;
+    policies = {
+      # NixOS's Firefox module set this; Home Manager's does not.
+      DisableAppUpdate = true;
+
+      # Firefox blocks extensions in private windows unless the user enables
+      # them per-extension in about:addons.
+      ExtensionSettings = {
+        "uBlock0@raymondhill.net".private_browsing = true;
+        "skipredirect@sblask".private_browsing = true;
+        "headereditor-amo@addon.firefoxcn.net".private_browsing = true;
+      };
+    };
 
     arkenfox = {
       enable = true;
