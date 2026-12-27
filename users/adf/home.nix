@@ -1,13 +1,14 @@
 { ... }: {
   imports = [
     ../../home/core.nix
-    ../../home/cpp.nix
-    ../../home/chromium.nix
-    ../../home/firefox.nix
-    ../../home/go.nix
-    ../../home/nanocoder.nix
-    ../../home/neovim.nix
-    ../../home/rust.nix
+    ../../home/shell.nix
+    ../../home/browsers/chromium.nix
+    ../../home/browsers/firefox.nix
+    ../../home/dev/cpp.nix
+    ../../home/dev/go.nix
+    ../../home/dev/rust.nix
+    ../../home/editors/neovim.nix
+    ../../home/tools/nanocoder.nix
   ];
 
   programs.git.settings.user = {

@@ -59,73 +59,46 @@
             --replace-fail "!entry.isFile() || !entry.name.endsWith('.md')" "!(entry.isFile() || entry.isSymbolicLink()) || !entry.name.endsWith('.md')"
         '';
       });
+
+    username = "adf";
+    specialArgs = {inherit username;};
+
+    mkHost = hostname: extraModules:
+      nixpkgs.lib.nixosSystem {
+        inherit specialArgs;
+        system = "x86_64-linux";
+
+        modules = [
+          {
+            nixpkgs.overlays = [
+              (final: prev: {
+                nanocoder = mkNanocoder prev.stdenv.hostPlatform.system;
+              })
+            ];
+          }
+          ./hosts/${hostname}
+          ./users/${username}/nixos.nix
+          sops-nix.nixosModules.sops
+          home-manager.nixosModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.backupFileExtension = "backup-${toString inputs.self.lastModifiedDate}";
+
+            home-manager.extraSpecialArgs = inputs // specialArgs;
+            home-manager.users.${username} = import ./users/${username}/home.nix;
+          }
+        ] ++ extraModules;
+      };
   in {
     nixosConfigurations = {
-      zeus = let
-          username = "adf";
-          specialArgs = {inherit username;};
-	in
-          nixpkgs.lib.nixosSystem {
-	    inherit specialArgs;
-	    system = "x86_64-linux";
+      zeus = mkHost "zeus" [
+        hermes-agent.nixosModules.default
+      ];
 
-	    modules = [
-	          {
-                    nixpkgs.overlays = [
-                      (final: prev: {
-                        nanocoder = mkNanocoder prev.stdenv.hostPlatform.system;
-                      })
-                    ];
-                  }
-	      hermes-agent.nixosModules.default
-	      ./hosts/zeus
-	      ./users/${username}/nixos.nix
-              sops-nix.nixosModules.sops
-
-              home-manager.nixosModules.home-manager
-              {
-                home-manager.useGlobalPkgs = true;
-                home-manager.useUserPackages = true;
-		home-manager.backupFileExtension = "backup-${toString inputs.self.lastModifiedDate }";
-
-                home-manager.extraSpecialArgs = inputs // specialArgs;
-                home-manager.users.${username} = import ./users/${username}/home.nix;
-              }
-	    ];
-	  };
-      mercury = let
-          username = "adf";
-          specialArgs = {inherit username;};
-	in
-          nixpkgs.lib.nixosSystem {
-	    inherit specialArgs;
-	    system = "x86_64-linux";
-
-	    modules = [
-	          {
-                    nixpkgs.overlays = [
-                      (final: prev: {
-                        nanocoder = mkNanocoder prev.stdenv.hostPlatform.system;
-                      })
-                    ];
-                  }
-	      ./hosts/mercury
-	      ./users/${username}/nixos.nix
-              nixos-hardware.nixosModules.framework-intel-core-ultra-series3
-              sops-nix.nixosModules.sops
-
-              home-manager.nixosModules.home-manager
-              {
-                home-manager.useGlobalPkgs = true;
-                home-manager.useUserPackages = true;
-		home-manager.backupFileExtension = "backup-${toString inputs.self.lastModifiedDate }";
-
-                home-manager.extraSpecialArgs = inputs // specialArgs;
-                home-manager.users.${username} = import ./users/${username}/home.nix;
-              }
-	    ];
-	  };
+      mercury = mkHost "mercury" [
+        nixos-hardware.nixosModules.framework-intel-core-ultra-series3
+      ];
     };
   };
 }
-

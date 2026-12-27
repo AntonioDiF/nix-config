@@ -1,6 +1,5 @@
 { config, pkgs, lib, ... }:
 {
-  programs.bash.enable = true;
   programs.bash.initExtra = ''
     if [ -f /run/secrets/nanocoder-env ]; then
       set -a
