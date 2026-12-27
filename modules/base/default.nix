@@ -10,6 +10,5 @@
     ./ssh.nix
     ./printing.nix
     ./packages.nix
-    ./raid.nix
   ];
 }

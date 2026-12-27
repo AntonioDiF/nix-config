@@ -1,6 +1,7 @@
 { ... }: {
   imports = [
     ../../modules/base
+    ../../modules/hardware/raid.nix
     ../../modules/desktop/x11.nix
     ../../modules/desktop/sddm.nix
     ../../modules/desktop/plasma.nix
