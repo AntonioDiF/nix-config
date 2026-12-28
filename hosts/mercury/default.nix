@@ -4,6 +4,7 @@
     ../../modules/desktop/x11.nix
     ../../modules/desktop/sddm.nix
     ../../modules/desktop/plasma.nix
+    ../../modules/desktop/sway.nix
     ../../modules/browsers/chromium.nix
     ./secrets.nix
     ./hardware-configuration.nix
