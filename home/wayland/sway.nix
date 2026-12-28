@@ -1,4 +1,21 @@
-{ pkgs, ... }: {
+{ pkgs, lib, ... }:
+let
+  modifier = "Mod4";
+
+  # Nix string literals have no \uXXXX escape, so decode one via JSON.
+  # Only BMP code points are needed for the Nerd Font glyphs used below.
+  glyph = hex: builtins.fromJSON "\"\\u${hex}\"";
+
+  # fuzzel menu to switch power profiles from the keyboard.
+  powerProfileMenu = pkgs.writeShellScriptBin "power-profile-menu" ''
+    profile="$(${pkgs.power-profiles-daemon}/bin/powerprofilesctl list \
+      | sed -n 's/^[* ]*\([a-z-]*\):.*/\1/p' \
+      | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt='Power profile: ')"
+    if [ -n "$profile" ]; then
+      ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set "$profile"
+    fi
+  '';
+in {
   # Wayland services (waybar, swayidle, …) bind to this target so they start
   # with the Sway session instead of the generic graphical-session.target.
   wayland.systemd.target = "sway-session.target";
@@ -12,7 +29,7 @@
     systemd.enable = true;
 
     config = {
-      modifier = "Mod4";
+      modifier = modifier;
       terminal = "${pkgs.foot}/bin/foot";
       menu = "${pkgs.fuzzel}/bin/fuzzel";
 
@@ -33,6 +50,11 @@
       # Use waybar (programs.waybar) instead of the built-in swaybar.
       bars = [];
 
+      # Extend the default sway bindings rather than replacing them.
+      keybindings = lib.mkOptionDefault {
+        "${modifier}+Shift+p" = "exec ${powerProfileMenu}/bin/power-profile-menu";
+      };
+
       startup = [];
     };
   };
@@ -49,16 +71,58 @@
       height = 28;
       modules-left = [ "sway/workspaces" "sway/mode" ];
       modules-center = [ "sway/window" ];
-      modules-right = [ "pulseaudio" "network" "battery" "clock" "tray" ];
+      modules-right = [
+        "pulseaudio"
+        "network"
+        "power-profiles-daemon"
+        "battery"
+        "clock"
+        "tray"
+      ];
       "sway/workspaces".disable-scroll = true;
       "sway/mode".format = "<span style=\"italic\">{}</span>";
-      pulseaudio.format = "vol {volume}%";
-      pulseaudio.format-muted = "muted";
-      network.format-wifi = "{essid} {signalStrength}%";
-      network.format-ethernet = "ethernet";
-      network.format-disconnected = "offline";
-      battery.format = "{capacity}%";
-      clock.format = "{:%a %d %b  %H:%M}";
+
+      # U+F026 / U+F027 / U+F028: volume off / down / up.
+      pulseaudio = {
+        format = "{icon} {volume}%";
+        format-muted = "${glyph "F026"} muted";
+        format-icons = [ (glyph "F026") (glyph "F027") (glyph "F028") ];
+      };
+
+      # U+F1EB wifi, U+F6FF ethernet, U+F071 disconnected.
+      network = {
+        format-wifi = "${glyph "F1EB"} {essid} {signalStrength}%";
+        format-ethernet = "${glyph "F6FF"} ethernet";
+        format-disconnected = "${glyph "F071"} offline";
+      };
+
+      # U+F0E7 bolt, U+F24E balance, U+F06C leaf.
+      "power-profiles-daemon" = {
+        format = "{icon}";
+        tooltip-format = "Power profile: {profile}";
+        format-icons = {
+          default = glyph "F0E7";
+          performance = glyph "F0E7";
+          balanced = glyph "F24E";
+          "power-saver" = glyph "F06C";
+        };
+      };
+
+      # U+F244..U+F240: battery empty → full; U+F0E7 charging bolt.
+      battery = {
+        format = "{icon} {capacity}%";
+        format-charging = "${glyph "F0E7"} {capacity}%";
+        format-icons = [
+          (glyph "F244")
+          (glyph "F243")
+          (glyph "F242")
+          (glyph "F241")
+          (glyph "F240")
+        ];
+      };
+
+      # U+F017 clock.
+      clock.format = "${glyph "F017"} {:%a %d %b  %H:%M}";
       tray.spacing = 8;
     };
     style = ''
