@@ -134,6 +134,22 @@ in {
         background: #1e1e2e;
         color: #cdd6f4;
       }
+      window#waybar > box {
+        padding: 0 4px;
+      }
+      #workspaces button {
+        padding: 0 6px;
+      }
+      #mode,
+      #window,
+      #pulseaudio,
+      #network,
+      #power-profiles-daemon,
+      #battery,
+      #clock,
+      #tray {
+        padding: 0 8px;
+      }
     '';
   };
 
