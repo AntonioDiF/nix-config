@@ -6,15 +6,51 @@ let
   # Only BMP code points are needed for the Nerd Font glyphs used below.
   glyph = hex: builtins.fromJSON "\"\\u${hex}\"";
 
+  # Named Nerd Font glyphs used in the waybar modules below.
+  glyphs = {
+    # U+F026 / U+F027 / U+F028: volume off / down / up.
+    volume-muted = glyph "F026";
+    volume-low = glyph "F027";
+    volume-high = glyph "F028";
+
+    # U+F1EB wifi, U+F6FF ethernet, U+F071 disconnected.
+    wifi = glyph "F1EB";
+    ethernet = glyph "F6FF";
+    offline = glyph "F071";
+
+    # U+F0E7 bolt, U+F24E balance, U+F06C leaf.
+    power-bolt = glyph "F0E7";
+    power-balanced = glyph "F24E";
+    power-saver = glyph "F06C";
+
+    # U+F244..U+F240: battery empty → full.
+    battery-empty = glyph "F244";
+    battery-low = glyph "F243";
+    battery-mid = glyph "F242";
+    battery-high = glyph "F241";
+    battery-full = glyph "F240";
+
+    # U+F017 clock.
+    clock = glyph "F017";
+  };
+
   # fuzzel menu to switch power profiles from the keyboard.
-  powerProfileMenu = pkgs.writeShellScriptBin "power-profile-menu" ''
-    profile="$(${pkgs.power-profiles-daemon}/bin/powerprofilesctl list \
-      | sed -n 's/^[* ]*\([a-z-]*\):.*/\1/p' \
-      | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt='Power profile: ')"
-    if [ -n "$profile" ]; then
-      ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set "$profile"
-    fi
-  '';
+  powerProfileMenu = pkgs.writeShellApplication {
+    name = "power-profile-menu";
+    runtimeInputs = with pkgs; [
+      power-profiles-daemon
+      fuzzel
+      gnused
+    ];
+    text = ''
+      profile="$(powerprofilesctl list \
+        | sed -n 's/^[* ]*\([a-z-]*\):.*/\1/p' \
+        | fuzzel --dmenu --prompt='Power profile: ' || true)"
+      if [ -n "$profile" ]; then
+        powerprofilesctl set "$profile"
+      fi
+    '';
+  };
 in {
   # Wayland services (waybar, swayidle, …) bind to this target so they start
   # with the Sway session instead of the generic graphical-session.target.
@@ -30,8 +66,8 @@ in {
 
     config = {
       modifier = modifier;
-      terminal = "${pkgs.foot}/bin/foot";
-      menu = "${pkgs.fuzzel}/bin/fuzzel";
+      terminal = lib.getExe pkgs.foot;
+      menu = lib.getExe pkgs.fuzzel;
 
       input = {
         "*" = {
@@ -52,7 +88,7 @@ in {
 
       # Extend the default sway bindings rather than replacing them.
       keybindings = lib.mkOptionDefault {
-        "${modifier}+Shift+p" = "exec ${powerProfileMenu}/bin/power-profile-menu";
+        "${modifier}+Shift+p" = "exec ${lib.getExe powerProfileMenu}";
       };
 
       startup = [];
@@ -82,47 +118,46 @@ in {
       "sway/workspaces".disable-scroll = true;
       "sway/mode".format = "<span style=\"italic\">{}</span>";
 
-      # U+F026 / U+F027 / U+F028: volume off / down / up.
       pulseaudio = {
         format = "{icon} {volume}%";
-        format-muted = "${glyph "F026"} muted";
-        format-icons = [ (glyph "F026") (glyph "F027") (glyph "F028") ];
+        format-muted = "${glyphs.volume-muted} muted";
+        format-icons = [
+          glyphs.volume-muted
+          glyphs.volume-low
+          glyphs.volume-high
+        ];
       };
 
-      # U+F1EB wifi, U+F6FF ethernet, U+F071 disconnected.
       network = {
-        format-wifi = "${glyph "F1EB"} {essid} {signalStrength}%";
-        format-ethernet = "${glyph "F6FF"} ethernet";
-        format-disconnected = "${glyph "F071"} offline";
+        format-wifi = "${glyphs.wifi} {essid} {signalStrength}%";
+        format-ethernet = "${glyphs.ethernet} ethernet";
+        format-disconnected = "${glyphs.offline} offline";
       };
 
-      # U+F0E7 bolt, U+F24E balance, U+F06C leaf.
       "power-profiles-daemon" = {
         format = "{icon}";
         tooltip-format = "Power profile: {profile}";
         format-icons = {
-          default = glyph "F0E7";
-          performance = glyph "F0E7";
-          balanced = glyph "F24E";
-          "power-saver" = glyph "F06C";
+          default = glyphs.power-bolt;
+          performance = glyphs.power-bolt;
+          balanced = glyphs.power-balanced;
+          "power-saver" = glyphs.power-saver;
         };
       };
 
-      # U+F244..U+F240: battery empty → full; U+F0E7 charging bolt.
       battery = {
         format = "{icon} {capacity}%";
-        format-charging = "${glyph "F0E7"} {capacity}%";
+        format-charging = "${glyphs.power-bolt} {capacity}%";
         format-icons = [
-          (glyph "F244")
-          (glyph "F243")
-          (glyph "F242")
-          (glyph "F241")
-          (glyph "F240")
+          glyphs.battery-empty
+          glyphs.battery-low
+          glyphs.battery-mid
+          glyphs.battery-high
+          glyphs.battery-full
         ];
       };
 
-      # U+F017 clock.
-      clock.format = "${glyph "F017"} {:%a %d %b  %H:%M}";
+      clock.format = "${glyphs.clock} {:%a %d %b  %H:%M}";
       tray.spacing = 8;
     };
     style = ''
@@ -162,13 +197,13 @@ in {
   services.swayidle = {
     enable = true;
     events = {
-      "before-sleep" = "${pkgs.swaylock}/bin/swaylock -fF";
-      "lock" = "${pkgs.swaylock}/bin/swaylock";
+      "before-sleep" = "${lib.getExe pkgs.swaylock} -fF";
+      "lock" = lib.getExe pkgs.swaylock;
     };
     timeouts = [
       {
         timeout = 300;
-        command = "${pkgs.swaylock}/bin/swaylock";
+        command = lib.getExe pkgs.swaylock;
       }
     ];
   };
