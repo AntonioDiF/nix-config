@@ -105,6 +105,66 @@
         action = "<cmd>Neotree git_status<cr>";
         options.desc = "Show git status in explorer";
       }
+      {
+        mode = "n";
+        key = "<leader>gb";
+        action = "<cmd>Gitsigns toggle_current_line_blame<cr>";
+        options.desc = "Toggle inline git blame";
+      }
+      {
+        mode = "n";
+        key = "<leader>gB";
+        action = "<cmd>Gitsigns blame<cr>";
+        options.desc = "Open full-file git blame";
+      }
+      {
+        mode = "n";
+        key = "<leader>gl";
+        action = "<cmd>Gitsigns toggle_linehl<cr>";
+        options.desc = "Toggle git line highlight";
+      }
+      {
+        mode = "n";
+        key = "<leader>gs";
+        action = "<cmd>Gitsigns toggle_signs<cr>";
+        options.desc = "Toggle git signs in sign column";
+      }
+      {
+        mode = "n";
+        key = "<leader>gn";
+        action = "<cmd>Gitsigns next_hunk<cr>";
+        options.desc = "Next git hunk";
+      }
+      {
+        mode = "n";
+        key = "<leader>gN";
+        action = "<cmd>Gitsigns prev_hunk<cr>";
+        options.desc = "Previous git hunk";
+      }
+      {
+        mode = "n";
+        key = "<leader>gp";
+        action = "<cmd>Gitsigns preview_hunk<cr>";
+        options.desc = "Preview git hunk";
+      }
+      {
+        mode = "n";
+        key = "<leader>gS";
+        action = "<cmd>Gitsigns stage_hunk<cr>";
+        options.desc = "Stage git hunk";
+      }
+      {
+        mode = "n";
+        key = "<leader>gr";
+        action = "<cmd>Gitsigns reset_hunk<cr>";
+        options.desc = "Reset git hunk";
+      }
+      {
+        mode = "n";
+        key = "<leader>gd";
+        action = "<cmd>Gitsigns diffthis<cr>";
+        options.desc = "Diff this file against git index";
+      }
     ];
 
     plugins = {
@@ -140,6 +200,30 @@
             };
           };
           window = { width = 30; };
+        };
+      };
+
+      gitsigns = {
+        enable = true;
+        settings = {
+          signs = {
+            add.text = "│";
+            change.text = "│";
+            delete.text = "_";
+            topdelete.text = "‾";
+            changedelete.text = "~";
+            untracked.text = "┆";
+          };
+          signcolumn = true;
+          current_line_blame = false;
+          current_line_blame_opts = {
+            virt_text = true;
+            virt_text_pos = "eol";
+            delay = 300;
+          };
+          current_line_blame_formatter = "<author>, <author_time:%Y-%m-%d> - <summary>";
+          watch_gitdir.follow_files = true;
+          update_debounce = 100;
         };
       };
 
