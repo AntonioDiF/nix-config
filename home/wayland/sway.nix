@@ -51,6 +51,12 @@ let
       fi
     '';
   };
+
+  # Absolute paths for the media/brightness/screenshot bindings below.
+  pactl = lib.getExe' pkgs.pulseaudio "pactl";
+  playerctl = lib.getExe pkgs.playerctl;
+  brightnessctl = lib.getExe pkgs.brightnessctl;
+  grim = lib.getExe pkgs.grim;
 in {
   # Wayland services (waybar, swayidle, …) bind to this target so they start
   # with the Sway session instead of the generic graphical-session.target.
@@ -89,10 +95,34 @@ in {
       # Extend the default sway bindings rather than replacing them.
       keybindings = lib.mkOptionDefault {
         "${modifier}+Shift+p" = "exec ${lib.getExe powerProfileMenu}";
+        "${modifier}+Escape" = "exec ${lib.getExe pkgs.swaylock}";
+
+        # Override the default exit binding to use -B (no terminal): swaynag
+        # otherwise tries to run the action in $TERMINAL, which is unset here.
+        "${modifier}+Shift+e" =
+          "exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'";
       };
 
       startup = [];
     };
+
+    # Hardware media/brightness/screenshot keys. These need the --locked flag
+    # (so they still work on the lock screen), which the keybindings attrset
+    # cannot express, so they are added as raw config lines.
+    extraConfig = ''
+      bindsym --locked XF86AudioMute exec ${pactl} set-sink-mute @DEFAULT_SINK@ toggle
+      bindsym --locked XF86AudioLowerVolume exec ${pactl} set-sink-volume @DEFAULT_SINK@ -5%
+      bindsym --locked XF86AudioRaiseVolume exec ${pactl} set-sink-volume @DEFAULT_SINK@ +5%
+      bindsym --locked XF86AudioMicMute exec ${pactl} set-source-mute @DEFAULT_SOURCE@ toggle
+      bindsym --locked XF86AudioPlay exec ${playerctl} play-pause
+      bindsym --locked XF86AudioPause exec ${playerctl} play-pause
+      bindsym --locked XF86AudioPrev exec ${playerctl} previous
+      bindsym --locked XF86AudioNext exec ${playerctl} next
+      bindsym --locked XF86AudioStop exec ${playerctl} stop
+      bindsym --locked XF86MonBrightnessDown exec ${brightnessctl} set 5%-
+      bindsym --locked XF86MonBrightnessUp exec ${brightnessctl} set 5%+
+      bindsym Print exec ${grim}
+    '';
   };
 
   programs.foot.enable = true;
