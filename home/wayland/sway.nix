@@ -52,6 +52,131 @@ let
     '';
   };
 
+  # jq program that turns the live Sway config into a wlr-which-key menu.
+  # wlr-which-key has no Shift modifier, so Shift combos are encoded as the
+  # shifted keysym (Mod4+Shift+p -> Mod4+P). Combos whose keysym does not
+  # change with Shift (arrows, space) are folded into the unshifted entry's
+  # description.
+  cheatsheetJq = pkgs.writeText "sway-cheatsheet.jq" ''
+    def shiftmap: {
+      "1": "!", "2": "@", "3": "#", "4": "$", "5": "%",
+      "6": "^", "7": "&", "8": "*", "9": "(", "0": ")",
+      "minus": "_", "equal": "+", "slash": "?",
+      "comma": "<", "period": ">", "semicolon": ":",
+      "apostrophe": "\"", "grave": "~",
+      "bracketleft": "{", "bracketright": "}", "backslash": "|"
+    };
+    def shifted:
+      shiftmap[.] // (if test("^[a-z]$") then ascii_upcase else . end);
+    # wlr-which-key draws keys and descriptions as Pango markup, so & < > must
+    # not reach it in a key label. Those shifted keys are folded into the
+    # unshifted entry instead of being encoded as a separate key.
+    def markupSafe: test("[&<>]") | not;
+    def wkkey:
+      split("+") as $p
+      | ($p[-1]) as $k
+      | ($p[:-1]) as $mods
+      | if ($mods | index("Shift")) != null then
+          (($k | shifted) as $sk
+           | (($mods | map(select(. != "Shift")))
+              + [ (if ($sk | markupSafe) then $sk else $k end) ]))
+        else $p end
+      | join("+");
+    def isShift: test("(^|\\+)Shift(\\+|$)");
+    def markupEscape: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
+    def exeOf:
+      if startswith("exec ") then (split(" ")[1] | split("/") | last)
+      else null end;
+    def descOf:
+      (exeOf) as $exe
+      | if $exe == "foot" then "terminal"
+        elif $exe == "fuzzel" then "app launcher"
+        elif $exe == "power-profile-menu" then "power profile menu"
+        elif $exe == "swaynag" then "exit sway"
+        elif $exe == "swaylock" then "lock screen"
+        elif $exe == "grim" then "screenshot"
+        elif $exe == "pactl" then
+          (if contains("set-sink-mute") then "mute toggle"
+           elif contains("set-source-mute") then "mic mute"
+           elif contains("+5%") then "volume up"
+           elif contains("-5%") then "volume down"
+           else "volume" end)
+        elif $exe == "brightnessctl" then
+          (if contains("5%+") then "brightness up"
+           elif contains("5%-") then "brightness down"
+           else "brightness" end)
+        elif $exe == "playerctl" then
+          (if contains("play-pause") then "play/pause"
+           elif contains("previous") then "previous track"
+           elif contains("next") then "next track"
+           elif contains("stop") then "stop"
+           else "media" end)
+        elif $exe != null then $exe
+        else . end;
+    split("\n")
+    | map(select(test("^bindsym ")))
+    | map(sub("^bindsym +"; "") | sub("^--[A-Za-z-]+ +"; ""))
+    | map(capture("^(?<combo>[^ ]+) +(?<action>.*)$"))
+    | map(select(.combo | test("(^|\\+)Mod4(\\+|$)")))
+    | map({
+        wk: (.combo | wkkey),
+        shift: (.combo | isShift),
+        desc: (.action | descOf
+          | sub("^workspace number "; "workspace ")
+          | sub("^move container to workspace number "; "move to workspace ")),
+        cmd: ("swaymsg " + (.action | @sh))
+      })
+    | map(select(.wk != "Mod4+?"))
+    | sort_by(.shift)
+    | reduce .[] as $e ({list: [], idx: {}};
+        if .idx[$e.wk] != null then
+          .list[.idx[$e.wk]].desc += " (Shift: " + $e.desc + ")"
+        else
+          .idx[$e.wk] = (.list | length)
+          | .list += [$e]
+        end)
+    | .list
+    | (
+        "font: JetBrainsMono Nerd Font 12\n"
+        + "background: \"#1e1e2ed0\"\n"
+        + "color: \"#cdd6f4\"\n"
+        + "border: \"#89b4fa\"\n"
+        + "separator: \" ➜ \"\n"
+        + "border_width: 2\n"
+        + "corner_r: 10\n"
+        + "padding: 15\n"
+        + "anchor: center\n"
+        + "inhibit_compositor_keyboard_shortcuts: true\n"
+        + "auto_kbd_layout: true\n"
+        + "rows_per_column: 20\n"
+        + "menu:\n"
+        + ([.[] | "  - key: " + (.wk | @json)
+          + "\n    desc: " + (.desc | markupEscape | @json)
+          + "\n    cmd: " + (.cmd | @json)] | join("\n"))
+        + "\n"
+      )
+  '';
+
+  # Interactive keybinding cheatsheet (wlr-which-key) generated from the live
+  # Sway config, so it always reflects the bindings Sway actually loaded.
+  cheatsheetMenu = pkgs.writeShellApplication {
+    name = "sway-cheatsheet";
+    runtimeInputs = with pkgs; [
+      sway-unwrapped
+      jq
+      coreutils
+      wlr-which-key
+    ];
+    text = ''
+      config="$(mktemp --suffix=.yaml)"
+      trap 'rm -f "$config"' EXIT
+      swaymsg -t get_config \
+        | jq -r '.config' \
+        | jq -R -s -r -f ${cheatsheetJq} > "$config"
+      wlr-which-key "$config"
+    '';
+  };
+
   # Absolute paths for the media/brightness/screenshot bindings below.
   pactl = lib.getExe' pkgs.pulseaudio "pactl";
   playerctl = lib.getExe pkgs.playerctl;
@@ -96,6 +221,7 @@ in {
       keybindings = lib.mkOptionDefault {
         "${modifier}+Shift+p" = "exec ${lib.getExe powerProfileMenu}";
         "${modifier}+Escape" = "exec ${lib.getExe pkgs.swaylock}";
+        "${modifier}+Shift+slash" = "exec ${lib.getExe cheatsheetMenu}";
 
         # Override the default exit binding to use -B (no terminal): swaynag
         # otherwise tries to run the action in $TERMINAL, which is unset here.
