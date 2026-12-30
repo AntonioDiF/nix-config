@@ -14,3 +14,9 @@ creation_rules:
       - age:
           - *user_adf
           - *host_zeus
+  - path_regex: secrets/github\..*$
+    key_groups:
+      - age:
+          - *user_adf
+          - *host_mercury
+          - *host_zeus
