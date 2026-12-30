@@ -61,8 +61,34 @@ let
   # swaylock-effects adds --clock/--image/effects on top of upstream swaylock.
   swaylock = lib.getExe pkgs.swaylock-effects;
 
+  # swayidle runs under systemd, where SWAYSOCK can become stale (for example
+  # if another sway instance exported a socket path). Resolve a live socket
+  # from the running compositor before calling swaymsg.
+  swaymsgSession = pkgs.writeShellApplication {
+    name = "swaymsg-session";
+    runtimeInputs = [ pkgs.sway pkgs.procps ];
+    text = ''
+      socket="''${SWAYSOCK:-}"
+      if [ -z "$socket" ] || ! swaymsg -s "$socket" -t get_version >/dev/null 2>&1; then
+        socket=""
+        for pid in $(pgrep --uid "$UID" --exact sway || true); do
+          candidate="''${XDG_RUNTIME_DIR:-/run/user/$UID}/sway-ipc.$UID.$pid.sock"
+          if swaymsg -s "$candidate" -t get_version >/dev/null 2>&1; then
+            socket="$candidate"
+            break
+          fi
+        done
+      fi
+      if [ -z "$socket" ]; then
+        echo "swaymsg-session: no live sway IPC socket found" >&2
+        exit 1
+      fi
+      exec swaymsg -s "$socket" "$@"
+    '';
+  };
+
   # Used by swayidle to power outputs off/on while the screen is locked.
-  swaymsg = lib.getExe' pkgs.sway "swaymsg";
+  swaymsg = lib.getExe swaymsgSession;
 in {
   # Wayland services (waybar, swayidle, …) bind to this target so they start
   # with the Sway session instead of the generic graphical-session.target.
@@ -130,6 +156,16 @@ in {
       bindsym Print exec ${grim}
     '';
   };
+
+  # Home Manager only adds a sway reload hook when it manages the sway
+  # package. package is null here (the NixOS module installs sway), so reload
+  # sway ourselves after activation; otherwise keybinding changes stay inert
+  # until the session is restarted.
+  home.activation.reloadSway = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    if [[ ! -v DRY_RUN ]]; then
+      ${swaymsg} reload >/dev/null 2>&1 || true
+    fi
+  '';
 
   programs.foot.enable = true;
   programs.fuzzel.enable = true;
