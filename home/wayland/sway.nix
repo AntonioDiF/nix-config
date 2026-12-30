@@ -57,6 +57,12 @@ let
   playerctl = lib.getExe pkgs.playerctl;
   brightnessctl = lib.getExe pkgs.brightnessctl;
   grim = lib.getExe pkgs.grim;
+
+  # swaylock-effects adds --clock/--image/effects on top of upstream swaylock.
+  swaylock = lib.getExe pkgs.swaylock-effects;
+
+  # Used by swayidle to power outputs off/on while the screen is locked.
+  swaymsg = lib.getExe' pkgs.sway "swaymsg";
 in {
   # Wayland services (waybar, swayidle, …) bind to this target so they start
   # with the Sway session instead of the generic graphical-session.target.
@@ -95,7 +101,7 @@ in {
       # Extend the default sway bindings rather than replacing them.
       keybindings = lib.mkOptionDefault {
         "${modifier}+Shift+p" = "exec ${lib.getExe powerProfileMenu}";
-        "${modifier}+Escape" = "exec ${lib.getExe pkgs.swaylock}";
+        "${modifier}+Escape" = "exec ${swaylock}";
 
         # Override the default exit binding to use -B (no terminal): swaynag
         # otherwise tries to run the action in $TERMINAL, which is unset here.
@@ -222,18 +228,50 @@ in {
   # swaync ships a proper systemd user service bound to sway-session.target.
   services.swaync.enable = true;
 
-  programs.swaylock.enable = true;
+  programs.swaylock = {
+    enable = true;
+    package = pkgs.swaylock-effects;
+    settings = {
+      scaling = "fill";
+
+      # Clock/date inside the indicator, which is kept visible while idle.
+      clock = true;
+      timestr = "%H:%M";
+      datestr = "%a %d %b";
+      indicator = true;
+      indicator-radius = 120;
+      indicator-thickness = 8;
+      font = "JetBrainsMono Nerd Font";
+
+      inside-color = "00000088";
+      ring-color = "ffffff";
+      key-hl-color = "88c0d0";
+      line-color = "00000000";
+      separator-color = "00000000";
+      text-color = "ffffff";
+    };
+  };
 
   services.swayidle = {
     enable = true;
     events = {
-      "before-sleep" = "${lib.getExe pkgs.swaylock} -fF";
-      "lock" = lib.getExe pkgs.swaylock;
+      "before-sleep" = "${swaylock} -fF";
+      "lock" = "${swaylock} -f";
     };
     timeouts = [
       {
+        # Lock after 5 minutes of inactivity. -f daemonizes so swayidle
+        # (running with -w) keeps processing the other timeouts while locked.
         timeout = 300;
-        command = lib.getExe pkgs.swaylock;
+        command = "${swaylock} -f";
+      }
+      {
+        # 5 minutes after the lock screen appeared (10 minutes idle), turn
+        # the outputs off. Input activity turns them back on without
+        # suspending the machine.
+        timeout = 600;
+        command = "${swaymsg} \"output * power off\"";
+        resumeCommand = "${swaymsg} \"output * power on\"";
       }
     ];
   };
