@@ -59,7 +59,24 @@ let
   grim = lib.getExe pkgs.grim;
 
   # swaylock-effects adds --clock/--image/effects on top of upstream swaylock.
-  swaylock = lib.getExe pkgs.swaylock-effects;
+  # The committed placeholder is used by default; a local photo placed at
+  # $XDG_DATA_HOME/swaylock/background.{jpg,jpeg,png,svg} takes precedence
+  # without having to commit a personal image to the repo.
+  swaylockEffects = lib.getExe pkgs.swaylock-effects;
+  swaylockWrapper = pkgs.writeShellApplication {
+    name = "swaylock";
+    text = ''
+      dataHome="''${XDG_DATA_HOME:-$HOME/.local/share}"
+      for ext in jpg jpeg png svg; do
+        candidate="$dataHome/swaylock/background.$ext"
+        if [ -r "$candidate" ]; then
+          exec ${swaylockEffects} -i "$candidate" "$@"
+        fi
+      done
+      exec ${swaylockEffects} "$@"
+    '';
+  };
+  swaylock = lib.getExe swaylockWrapper;
 
   # swayidle runs under systemd, where SWAYSOCK can become stale (for example
   # if another sway instance exported a socket path). Resolve a live socket
@@ -266,8 +283,11 @@ in {
 
   programs.swaylock = {
     enable = true;
-    package = pkgs.swaylock-effects;
+    # Install the wrapper so `swaylock` on PATH also honors the local photo.
+    package = swaylockWrapper;
     settings = {
+      # Overridden at runtime by the wrapper if a local photo is present.
+      image = ./lockscreen-placeholder.svg;
       scaling = "fill";
 
       # Clock/date inside the indicator, which is kept visible while idle.
