@@ -57,6 +57,55 @@ let
   playerctl = lib.getExe pkgs.playerctl;
   brightnessctl = lib.getExe pkgs.brightnessctl;
   grim = lib.getExe pkgs.grim;
+
+  # swaylock-effects adds --clock/--image/effects on top of upstream swaylock.
+  # The committed placeholder is used by default; a local photo placed at
+  # $XDG_DATA_HOME/swaylock/background.{jpg,jpeg,png,svg} takes precedence
+  # without having to commit a personal image to the repo.
+  swaylockEffects = lib.getExe pkgs.swaylock-effects;
+  swaylockWrapper = pkgs.writeShellApplication {
+    name = "swaylock";
+    text = ''
+      dataHome="''${XDG_DATA_HOME:-$HOME/.local/share}"
+      for ext in jpg jpeg png svg; do
+        candidate="$dataHome/swaylock/background.$ext"
+        if [ -r "$candidate" ]; then
+          exec ${swaylockEffects} -i "$candidate" "$@"
+        fi
+      done
+      exec ${swaylockEffects} "$@"
+    '';
+  };
+  swaylock = lib.getExe swaylockWrapper;
+
+  # swayidle runs under systemd, where SWAYSOCK can become stale (for example
+  # if another sway instance exported a socket path). Resolve a live socket
+  # from the running compositor before calling swaymsg.
+  swaymsgSession = pkgs.writeShellApplication {
+    name = "swaymsg-session";
+    runtimeInputs = [ pkgs.sway pkgs.procps ];
+    text = ''
+      socket="''${SWAYSOCK:-}"
+      if [ -z "$socket" ] || ! swaymsg -s "$socket" -t get_version >/dev/null 2>&1; then
+        socket=""
+        for pid in $(pgrep --uid "$UID" --exact sway || true); do
+          candidate="''${XDG_RUNTIME_DIR:-/run/user/$UID}/sway-ipc.$UID.$pid.sock"
+          if swaymsg -s "$candidate" -t get_version >/dev/null 2>&1; then
+            socket="$candidate"
+            break
+          fi
+        done
+      fi
+      if [ -z "$socket" ]; then
+        echo "swaymsg-session: no live sway IPC socket found" >&2
+        exit 1
+      fi
+      exec swaymsg -s "$socket" "$@"
+    '';
+  };
+
+  # Used by swayidle to power outputs off/on while the screen is locked.
+  swaymsg = lib.getExe swaymsgSession;
 in {
   # Wayland services (waybar, swayidle, …) bind to this target so they start
   # with the Sway session instead of the generic graphical-session.target.
@@ -95,7 +144,7 @@ in {
       # Extend the default sway bindings rather than replacing them.
       keybindings = lib.mkOptionDefault {
         "${modifier}+Shift+p" = "exec ${lib.getExe powerProfileMenu}";
-        "${modifier}+Escape" = "exec ${lib.getExe pkgs.swaylock}";
+        "${modifier}+Escape" = "exec ${swaylock}";
 
         # Override the default exit binding to use -B (no terminal): swaynag
         # otherwise tries to run the action in $TERMINAL, which is unset here.
@@ -124,6 +173,16 @@ in {
       bindsym Print exec ${grim}
     '';
   };
+
+  # Home Manager only adds a sway reload hook when it manages the sway
+  # package. package is null here (the NixOS module installs sway), so reload
+  # sway ourselves after activation; otherwise keybinding changes stay inert
+  # until the session is restarted.
+  home.activation.reloadSway = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    if [[ ! -v DRY_RUN ]]; then
+      ${swaymsg} reload >/dev/null 2>&1 || true
+    fi
+  '';
 
   programs.foot.enable = true;
   programs.fuzzel.enable = true;
@@ -222,18 +281,53 @@ in {
   # swaync ships a proper systemd user service bound to sway-session.target.
   services.swaync.enable = true;
 
-  programs.swaylock.enable = true;
+  programs.swaylock = {
+    enable = true;
+    # Install the wrapper so `swaylock` on PATH also honors the local photo.
+    package = swaylockWrapper;
+    settings = {
+      # Overridden at runtime by the wrapper if a local photo is present.
+      image = ./lockscreen-placeholder.svg;
+      scaling = "fill";
+
+      # Clock/date inside the indicator, which is kept visible while idle.
+      clock = true;
+      timestr = "%H:%M";
+      datestr = "%a %d %b";
+      indicator = true;
+      indicator-radius = 120;
+      indicator-thickness = 8;
+      font = "JetBrainsMono Nerd Font";
+
+      inside-color = "00000088";
+      ring-color = "ffffff";
+      key-hl-color = "88c0d0";
+      line-color = "00000000";
+      separator-color = "00000000";
+      text-color = "ffffff";
+    };
+  };
 
   services.swayidle = {
     enable = true;
     events = {
-      "before-sleep" = "${lib.getExe pkgs.swaylock} -fF";
-      "lock" = lib.getExe pkgs.swaylock;
+      "before-sleep" = "${swaylock} -fF";
+      "lock" = "${swaylock} -f";
     };
     timeouts = [
       {
+        # Lock after 5 minutes of inactivity. -f daemonizes so swayidle
+        # (running with -w) keeps processing the other timeouts while locked.
         timeout = 300;
-        command = lib.getExe pkgs.swaylock;
+        command = "${swaylock} -f";
+      }
+      {
+        # 5 minutes after the lock screen appeared (10 minutes idle), turn
+        # the outputs off. Input activity turns them back on without
+        # suspending the machine.
+        timeout = 600;
+        command = "${swaymsg} \"output * power off\"";
+        resumeCommand = "${swaymsg} \"output * power on\"";
       }
     ];
   };
