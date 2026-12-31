@@ -9,6 +9,7 @@
       ../../home/dev/go.nix
       ../../home/dev/rust.nix
       ../../home/editors/neovim.nix
+      ../../home/tools/github.nix
       ../../home/tools/nanocoder.nix
     ]
     # Sway is only enabled on mercury for now (see hosts/mercury/default.nix).
